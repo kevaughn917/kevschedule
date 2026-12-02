@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kevaughn | My Schedule</title><style>
+*{box-sizing:border-box}body{margin:0;background:#100d12;color:#f8eef5;font:15px system-ui,sans-serif}main{max-width:850px;margin:auto;padding:24px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:15px}h1{font-size:36px;letter-spacing:-2px;margin:8px 0}h2{margin:0;font-size:22px}small,.muted{color:#b8a4b5}button{font:inherit;color:inherit;background:#251b27;border:1px solid #493044;border-radius:10px;padding:10px;cursor:pointer}button.active{background:#f49ac2;color:#24111e;border-color:#f49ac2;font-weight:700}nav{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:22px 0}nav button{padding:12px 3px}.panel{background:#1b141e;border:1px solid #39283a;border-radius:16px;padding:18px;margin:14px 0}.bar{height:7px;background:#3d2a3d;border-radius:10px;overflow:hidden;margin:12px 0}.bar div{height:100%;background:#f49ac2;transition:width .2s}.event{display:grid;grid-template-columns:115px 4px 1fr 24px;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #332335}.event:last-child{border:0}.stripe{height:38px;border-radius:4px;background:var(--c)}.event.done .name{text-decoration:line-through;color:#81818a}.event.now{background:#362037;border-radius:8px}.event input{width:19px;height:19px;accent-color:#f49ac2}.time{font-size:12px;color:#c8b4c5}.name{font-weight:600}.tag{font-size:11px;color:#b8a4b5;margin-top:4px}.actions{display:flex;gap:8px;flex-wrap:wrap}.clock{font-variant-numeric:tabular-nums;text-align:right;font-size:20px}.count{font-size:32px;font-weight:700;color:#f49ac2}table{width:100%;table-layout:fixed;overflow-wrap:anywhere;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 3px;border-bottom:1px solid #39283a} @media(max-width:450px){main{padding:16px 12px}.panel{padding:12px}.event{grid-template-columns:84px 3px 1fr 22px;gap:8px}h1{font-size:30px}.clock{font-size:16px}} header small{letter-spacing:1px}button:hover{border-color:#f49ac2}button:focus-visible,input:focus-visible{outline:2px solid #f49ac2;outline-offset:3px}.event.now{box-shadow:inset 3px 0 #f49ac2}.clock{color:#f49ac2} </style></head><body><main><header><div><small>KEVAUGHN’S PERSONAL PLANNER</small><h1>My Schedule</h1></div><div><div class="clock" id="clock"></div><small>Jamaica time</small></div></header><section class="panel"><small>MY WEEK</small><div class="count" id="week"></div><div id="current" class="muted"></div></section><nav id="nav"></nav><section class="panel"><header><div><small id="date"></small><h2 id="heading"></h2></div><button id="today">Today</button></header><div class="bar"><div id="progress"></div></div><small id="score"></small><div id="events"></div><div class="actions"><button id="reset">Reset checklist</button><button id="copy">Copy schedule</button><button id="privacy">Hide private labels</button></div></section><section class="panel"><h2>Availability</h2><p class="muted">When I’m available for calls, texting and my bestie.</p><table id="calls"></table><button id="share">Copy availability</button></section><small>My checklists reset every Monday at midnight (Jamaica time). Progress is saved on this device. · Version 3.0</small></main><script>
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];const focus=['Academic focus','Business & development','Personal reset','Academic focus','Social & entertainment','Family & business','Weekly reset'];
+// Each entry starts at the specified local time; the next entry marks its end.
+const raw=[
+`08:00|Wake up, brush teeth, skincare|personal
+08:30|Exercise|personal
+09:00|Shower and breakfast|personal
+09:45|Auditing theory|study
+11:15|Texting time|social
+11:25|Break|rest
+11:30|Auditing practice questions|study
+13:00|Lunch|personal
+13:20|Texting time|social
+13:30|AmbuCall content planning|business
+14:15|Cook dinner|home
+16:00|Kitchen cleanup and family|home
+16:45|Auditing revision|study
+18:00|Dinner|personal
+18:30|General calls|social
+19:00|GTA (last 30 minutes are buffer)|gaming
+21:00|Bestie time|social
+22:00|Crying time / journaling|rest
+22:20|Stroking time|private
+22:40|Shower and skincare|personal
+23:00|Music|rest
+23:50|Prepare for bed|personal
+24:00|Sleep|sleep`,
+`08:30|Wake up and skincare|personal
+08:50|Breakfast and shower|personal
+09:30|Teach Dad invoicing|business
+11:00|Break|rest
+11:05|Texting time|social
+11:15|AmbuCall design and marketing|business
+13:00|Lunch|personal
+13:20|Texting time|social
+13:30|Light room cleaning|home
+14:00|Cook dinner|home
+16:00|Kitchen cleanup and family|home
+16:45|Auditing study|study
+18:45|Dinner|personal
+19:15|General calls|social
+19:45|GTA (includes buffer)|gaming
+21:30|Bestie time|social
+22:45|Night skincare|personal
+23:05|Music and relaxation|rest
+24:00|Sleep|sleep`,
+`08:00|Wake up and skincare|personal
+08:20|Exercise|personal
+09:00|Shower and breakfast|personal
+09:45|Deep clean room|home
+11:35|Texting time|social
+11:45|Laundry and chores|home
+12:30|Lunch|personal
+12:50|Texting time|social
+13:00|Auditing study|study
+14:30|Cook dinner|home
+16:00|Family and kitchen cleanup|home
+16:45|Auditing practice questions|study
+18:15|Dinner|personal
+18:45|General calls|social
+19:15|AmbuCall messages and posts|business
+19:45|GTA (includes buffer)|gaming
+21:00|Bestie time|social
+22:00|Crying time / journaling|rest
+22:30|Stroking time|private
+22:50|Shower and skincare|personal
+23:20|Music|rest
+24:00|Sleep|sleep`,
+`08:00|Wake up and skincare|personal
+08:20|Exercise|personal
+08:50|Shower and breakfast|personal
+09:30|Timed auditing past paper|study
+11:30|Break|rest
+11:40|Texting time|social
+11:50|Mark answers and corrections|study
+13:00|Lunch|personal
+13:20|Texting time|social
+13:30|AmbuCall website and SEO|business
+14:15|Cook dinner|home
+16:00|Kitchen cleanup and family|home
+16:45|Study weak areas|study
+18:15|Dinner|personal
+18:45|General calls|social
+19:15|GTA (includes buffer)|gaming
+20:45|Bestie time|social
+22:15|Stroking time|private
+23:00|Night skincare|personal
+23:20|Music|rest
+24:00|Sleep|sleep`,
+`09:00|Wake up and skincare|personal
+09:20|Breakfast and shower|personal
+10:00|Auditing revision|study
+11:50|Texting time|social
+12:00|AmbuCall analytics and ads|business
+12:45|Lunch|personal
+13:15|Free time|rest
+13:45|Texting time|social
+13:55|Free time|rest
+14:00|Cook dinner|home
+16:00|Kitchen cleanup and family|home
+16:45|GTA (includes buffer)|gaming
+18:30|Dinner|personal
+19:00|General calls|social
+19:45|Bestie time|social
+22:00|GTA second session|gaming
+23:30|Shower and skincare|personal
+23:50|Stroking time|private
+24:10|Late-night music|rest
+25:00|Sleep|sleep`,
+`09:00|Wake up and skincare|personal
+09:20|Exercise|personal
+10:00|Shower and breakfast|personal
+10:40|Invoicing practice with Dad|business
+12:00|Batch AmbuCall content|business
+12:50|Texting time|social
+13:00|Lunch|personal
+13:30|Auditing study|study
+14:50|Texting time|social
+15:00|Cook for family|home
+17:00|Kitchen cleanup and family|home
+18:00|Dinner|personal
+18:30|General calls|social
+19:00|GTA (includes buffer)|gaming
+21:30|Bestie time|social
+23:00|Shower and skincare|personal
+23:30|Stroking time and relaxation|private
+24:00|Late-night music|rest
+25:00|Sleep|sleep`,
+`09:00|Wake up and skincare|personal
+09:20|Breakfast and shower|personal
+10:00|Stretching and light exercise|personal
+10:20|Change sheets and tidy room|home
+11:10|Texting time|social
+11:20|Auditing light revision|study
+13:00|Lunch|personal
+13:20|Texting time|social
+13:30|Cook for family|home
+16:00|Kitchen cleanup and family|home
+17:00|Schedule AmbuCall posts|business
+17:45|Plan upcoming week|home
+18:15|Dinner|personal
+18:45|General calls|social
+19:15|GTA (includes buffer)|gaming
+21:00|Bestie time|social
+22:00|Crying time / reflection|rest
+22:40|Stroking time|private
+23:00|Night skincare|personal
+23:20|Music|rest
+23:50|Prepare for bed|personal
+24:00|Sleep|sleep`];
+const schedules=raw.map(s=>s.split('\n').map(l=>l.split('|')));const palette={personal:'#b8a4b5',study:'#f49ac2',business:'#e7a4da',home:'#b785b8',social:'#ffc0df',gaming:'#d87fb4',rest:'#e2a2bc',private:'#f49ac2',sleep:'#816c83'};const $=id=>document.getElementById(id);const now=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'America/Jamaica'}));const keyDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const mins=s=>{let [h,m]=s.split(':').map(Number);return h*60+m};const fmt=s=>{let m=mins(s),h=Math.floor(m/60)%24;return `${h%12||12}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`};let selected=(now().getDay()+6)%7,hide=false;let displayedWeek=keyDate(dateFor(0));let memory={};function get(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return memory[k]||[]}}function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch{}}function dateFor(i){let d=now();d.setDate(d.getDate()-(d.getDay()+6)%7+i);return d}function storageKey(){return 'kevaughn-planner-v3:'+keyDate(dateFor(selected))}function title(e){return hide&&e[2]==='private'?'Private time':e[1]}function render(){let d=dateFor(selected),entries=schedules[selected],done=get(storageKey());$('heading').textContent=days[selected]+' · '+focus[selected];$('date').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});$('nav').innerHTML=days.map((n,i)=>`<button class="${i===selected?'active':''}" data-day="${i}">${n.slice(0,3)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=+b.dataset.day;render()});$('progress').style.width=100*done.length/entries.length+'%';$('score').textContent=`${done.length} of ${entries.length} completed`;$('events').innerHTML=entries.map((e,i)=>`<div class="event ${done.includes(i)?'done':''}" data-i="${i}"><div class="time">${fmt(e[0])}${entries[i+1]?'<br>– '+fmt(entries[i+1][0]):'<br>– '+fmt(schedules[(selected+1)%7][0][0])}</div><div class="stripe" style="--c:${palette[e[2]]}"></div><div><div class="name">${title(e)}</div><div class="tag">${hide&&e[2]==='private'?'personal':e[2]}</div></div><input type="checkbox" aria-label="Complete ${title(e)}" ${done.includes(i)?'checked':''}></div>`).join('');$('events').querySelectorAll('input').forEach((b,i)=>b.onchange=()=>{let v=get(storageKey());save(storageKey(),b.checked?[...new Set([...v,i])]:v.filter(x=>x!==i));render()});tick()}
+function tick(){let d=now(),m=d.getHours()*60+d.getMinutes(),i=(d.getDay()+6)%7; if(m<mins(schedules[i][0][0])){i=(i+6)%7;m+=1440;}let entries=schedules[i],active=entries.findIndex((e,j)=>mins(e[0])<=m&&(!entries[j+1]||mins(entries[j+1][0])>m));$('clock').textContent=d.toLocaleTimeString('en-US');let week=keyDate(dateFor(0));if(week!==displayedWeek){displayedWeek=week;selected=(d.getDay()+6)%7;render();return;}const shortDate=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});$('week').textContent=shortDate(dateFor(0))+' – '+shortDate(dateFor(6));$('current').textContent='Now: '+(active<0?'Sleep / overnight routine':title(entries[active]));document.querySelectorAll('.event').forEach((el,j)=>el.classList.toggle('now',selected===i&&j===active));}
+async function copy(s,b){try{await navigator.clipboard.writeText(s);let old=b.textContent;b.textContent='Copied!';setTimeout(()=>b.textContent=old,1200)}catch{prompt('Copy this text:',s)}}$('today').onclick=()=>{selected=(now().getDay()+6)%7;render()};$('reset').onclick=()=>{if(confirm('Reset this day’s checklist?')){save(storageKey(),[]);render()}};$('privacy').onclick=()=>{hide=!hide;$('privacy').textContent=hide?'Show private labels':'Hide private labels';render()};$('copy').onclick=()=>copy(days[selected]+'\n'+schedules[selected].map((e,i)=>fmt(e[0])+' - '+title(e)).join('\n'),$('copy'));
+const availability=schedules.map((es,i)=>[days[i],...['General calls','Bestie time'].map(n=>{let j=es.findIndex(e=>e[1]===n);return fmt(es[j][0])+' – '+fmt(es[j+1][0])}),es.map((e,j)=>e[1]==='Texting time'?fmt(e[0])+' – '+fmt(es[j+1][0]):null).filter(Boolean).join(' / ')]);$('calls').innerHTML='<tr><th>Day</th><th>Calls</th><th>Bestie</th><th>Texting</th></tr>'+availability.map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('');$('share').onclick=()=>copy(availability.map(r=>r[0]+': calls '+r[1]+'; bestie '+r[2]+'; texting '+r[3]).join('\n'),$('share'));render();setInterval(tick,1000);
+</script></body></html>
